@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Прогноз ЗП и Профита — Логистика</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-light: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px 16px 88px; line-height: 1.4; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .header h1 { font-size: 19px; font-weight: 700; }
+    .badge { background: rgba(56, 189, 248, 0.15); color: var(--accent); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; border: 1px solid rgba(255,255,255,0.06); }
+    .card-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 6px; }
+    .big-num { font-size: 30px; font-weight: 800; color: var(--green); }
+    .sub-row { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08); font-size: 13px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .mini-card { background: var(--card); border-radius: 14px; padding: 12px; border: 1px solid rgba(255,255,255,0.06); }
+    .mini-val { font-size: 17px; font-weight: 700; margin-top: 4px; }
+    .tabs { position: fixed; bottom: 0; left: 0; right: 0; background: #0b1120; display: flex; border-top: 1px solid rgba(255,255,255,0.1); padding: 8px 12px; gap: 8px; z-index: 50; }
+    .tab-btn { flex: 1; background: transparent; border: none; color: var(--muted); padding: 10px 6px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: var(--card); color: var(--accent); }
+    .section { display: none; }
+    .section.active { display: block; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; margin-top: 12px; }
+    input { width: 100%; background: var(--bg); border: 1px solid var(--card-light); color: var(--text); padding: 12px; border-radius: 12px; font-size: 16px; outline: none; }
+    input:focus { border-color: var(--accent); }
+    .btn { width: 100%; background: var(--accent); color: #0f172a; font-weight: 700; border: none; padding: 13px; border-radius: 12px; font-size: 15px; margin-top: 12px; cursor: pointer; }
+    .btn:active { opacity: 0.85; }
+    .btn-secondary { background: var(--card-light); color: var(--text); }
+    .forecast-item { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.06); }
+    .f-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 15px; }
+    .f-details { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .pill-green { color: var(--green); }
+    .pill-red { color: var(--red); }
+    .pill-amber { color: var(--amber); }
+    .toast { position: fixed; top: 14px; left: 16px; right: 16px; background: var(--green); color: #052e16; padding: 12px 16px; border-radius: 12px; font-weight: 700; font-size: 14px; display: none; z-index: 100; text-align: center; }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast">Сохранено и пересчитано!</div>
+
+  <div class="header">
+    <h1>Финансы & Прогноз ЗП</h1>
+    <span class="badge" id="rateBadge">ЦБ: 90.25 ₽/€</span>
+  </div>
+
+  <!-- ВКЛАДКА 1: ДАШБОРД -->
+  <div id="tab-home" class="section active">
+    <div class="card">
+      <div class="card-title">Ближайшая выплата 10-го числа (на руки)</div>
+      <div class="big-num" id="next10Val">221 150 ₽</div>
+      <div class="sub-row">
+        <span>+ Аванс 25-го числа (авто):</span>
+        <strong>40 000 ₽</strong>
+      </div>
+      <div class="sub-row">
+        <span>Итого за месяц на карту:</span>
+        <strong class="pill-green" id="monthTotalVal">261 150 ₽</strong>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="mini-card">
+        <div class="card-title">Кредиты в месяц</div>
+        <div class="mini-val pill-red">−161 000 ₽</div>
+      </div>
+      <div class="mini-card">
+        <div class="card-title">Остаток на жизнь</div>
+        <div class="mini-val pill-green" id="freeLeftVal">+100 150 ₽</div>
+      </div>
+      <div class="mini-card">
+        <div class="card-title">НДФЛ (с янв. 2027)</div>
+        <div class="mini-val pill-amber" id="ndflVal">13%</div>
+      </div>
+      <div class="mini-card">
+        <div class="card-title">Все хвосты в работе</div>
+        <div class="mini-val" id="tailsVal">542 000 ₽</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Запас прочности по кредитам</div>
+      <div style="font-size: 14px; margin-top: 4px;">
+        Невыплаченные хвосты закрывают <strong class="pill-green" id="coverageVal">3.37 мес.</strong> кредитных платежей (по 161 000 ₽/мес).
+      </div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 2: ВВОД ДАННЫХ -->
+  <div id="tab-input" class="section">
+    <div class="card">
+      <div class="card-title">10-е число: сколько пришло на карту (Столбец D)</div>
+      <label>Фактическая сумма зачисления на карту (₽)</label>
+      <input type="number" id="inpPaid" placeholder="Например: 215000" />
+      <button class="btn" onclick="sendAction('add_paid', { amount: document.getElementById('inpPaid').value })">Записать выплату 10-го</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Итоги месяца: Мой профит / МД (Столбец M)</div>
+      <label>Личный маржинальный доход за месяц (€)</label>
+      <input type="number" id="inpMd" placeholder="Например: 25000" />
+      <button class="btn" onclick="sendAction('add_md', { md: document.getElementById('inpMd').value })">Сохранить личный МД (€)</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Показатели всего отдела (Нижняя таблица B и C)</div>
+      <label>МД всего отдела (€) — норма 192 000 €</label>
+      <input type="number" id="inpDeptMd" placeholder="Например: 198000" />
+      <label>Количество ТЗ отдела — норма 700 ТЗ</label>
+      <input type="number" id="inpDeptTz" placeholder="Например: 710" />
+      <button class="btn" onclick="sendAction('add_dept', { dept_md: document.getElementById('inpDeptMd').value, dept_tz: document.getElementById('inpDeptTz').value })">Обновить план отдела</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Отпуск (удержание из следующего 10-го числа)</div>
+      <label>Сумма полученных отпускных (₽)</label>
+      <input type="number" id="inpVac" placeholder="Например: 180000" />
+      <button class="btn btn-secondary" onclick="sendAction('add_vacation', { vacation: document.getElementById('inpVac').value })">Внести отпускные</button>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 3: ПРОГНОЗ НА 5 МЕСЯЦЕВ -->
+  <div id="tab-forecast" class="section">
+    <div id="forecastContainer"></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('home', this)">📊 Сводка</button>
+    <button class="tab-btn" onclick="switchTab('input', this)">➕ Внести</button>
+    <button class="tab-btn" onclick="switchTab('forecast', this)">📅 5 месяцев</button>
+  </div>
+
+  <script>
+    // ВСТАВЬТЕ СЮДА PRODUCTION URL ВАШЕГО ВЕБХУКА ИЗ N8N:
+    const N8N_WEBHOOK_URL = "https://YOUR_N8N_DOMAIN/webhook/salary-miniapp";
+
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 3000);
+    }
+
+    function fmt(num) {
+      return Math.round(num).toLocaleString('ru-RU') + ' ₽';
+    }
+
+    function renderData(data) {
+      if (!data || !data.summary) return;
+      const s = data.summary;
+      document.getElementById('rateBadge').textContent = `ЦБ: ${s.currentRate} ₽/€`;
+      document.getElementById('next10Val').textContent = fmt(s.next10Payout);
+      document.getElementById('monthTotalVal').textContent = fmt(s.nextMonthTotal);
+      const freeEl = document.getElementById('freeLeftVal');
+      freeEl.textContent = (s.freeAfterCredit >= 0 ? '+' : '') + fmt(s.freeAfterCredit);
+      freeEl.className = 'mini-val ' + (s.freeAfterCredit >= 0 ? 'pill-green' : 'pill-red');
+      document.getElementById('ndflVal').textContent = s.currentNdflPct + '%';
+      document.getElementById('tailsVal').textContent = fmt(s.totalUnpaidTailsRub);
+      document.getElementById('coverageVal').textContent = s.creditCoverageMonths + ' мес.';
+
+      const container = document.getElementById('forecastContainer');
+      container.innerHTML = '';
+      (data.forecast || []).forEach(item => {
+        const sharesTxt = (item.breakdown || []).map(b => `${b.from}: ${b.sharePct}% (${b.eur} €)`).join(' • ');
+        const div = document.createElement('div');
+        div.className = 'forecast-item';
+        div.innerHTML = `
+          <div class="f-top">
+            <span>${item.month}</span>
+            <span class="pill-green">${fmt(item.totalMonthNet)}</span>
+          </div>
+          <div class="f-details">
+            10-го числа: <strong>${fmt(item.payout10)}</strong> (оклад 60к + премия ${fmt(item.bonusNetRub)}${item.vacationDeducted ? ' − отпуск ' + fmt(item.vacationDeducted) : ''})<br/>
+            25-го числа: <strong>40 000 ₽</strong> (аванс) • НДФЛ: <strong>${item.ndflPct}%</strong><br/>
+            После кредитов (−161к): <strong class="${item.freeAfterCredit >= 0 ? 'pill-green' : 'pill-red'}">${fmt(item.freeAfterCredit)}</strong><br/>
+            <span style="opacity:0.75; font-size:11px;">Хвосты: ${sharesTxt}</span>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    async function sendAction(action, extra = {}) {
+      if (N8N_WEBHOOK_URL.includes("YOUR_N8N_DOMAIN")) {
+        showToast("Демо-режим: вставьте URL вебхука n8n в index.html");
+        return;
+      }
+      try {
+        const res = await fetch(N8N_WEBHOOK_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action,
+            chat_id: tg?.initDataUnsafe?.user?.id || null,
+            ...extra
+          })
+        });
+        const json = await res.json();
+        renderData(json);
+        if (json.reply) showToast(json.reply);
+      } catch (e) {
+        showToast("Ошибка связи с n8n: проверьте URL");
+      }
+    }
+
+    // Демо-данные при первом открытии до подключения вебхука
+    renderData({
+      summary: {
+        currentRate: 90.25,
+        next10Payout: 221150,
+        nextMonthTotal: 261150,
+        freeAfterCredit: 100150,
+        currentNdflPct: 13,
+        totalUnpaidTailsRub: 542000,
+        creditCoverageMonths: 3.37
+      },
+      forecast: [
+        {
+          month: 'Январь 2027',
+          payout10: 221150,
+          totalMonthNet: 261150,
+          bonusNetRub: 161150,
+          ndflPct: 13,
+          freeAfterCredit: 100150,
+          vacationDeducted: 0,
+          breakdown: [
+            { from: 'Декабрь 2026', sharePct: 10, eur: 260 },
+            { from: 'Ноябрь 2026', sharePct: 28, eur: 345 },
+            { from: 'Октябрь 2026', sharePct: 42, eur: 625 },
+            { from: 'Сентябрь 2026', sharePct: 12, eur: 515 },
+            { from: 'Август 2026', sharePct: 9, eur: 290 }
+          ]
+        }
+      ]
+    });
+
+    if (!N8N_WEBHOOK_URL.includes("YOUR_N8N_DOMAIN")) {
+      sendAction('get_dashboard');
+    }
+  </script>
+</body>
+</html>
