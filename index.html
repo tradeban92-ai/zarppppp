@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Зарплата, Остаток P и Расходы</title>
+  <title>Зарплата и Расходы 2027</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
@@ -12,246 +12,301 @@
       --card-light: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --accent: #3b82f6;
-      --green: #10b981;
+      --accent: #38bdf8;
+      --green: #22c55e;
       --red: #ef4444;
       --amber: #f59e0b;
+      --purple: #a855f7;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 14px; padding-bottom: 84px; }
+    body { background: var(--bg); color: var(--text); padding: 14px 14px 80px; }
     .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .header h1 { font-size: 18px; font-weight: 700; }
-    .badge { background: rgba(59, 130, 246, 0.2); color: #60a5fa; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
-    .card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 12px; border: 1px solid rgba(255,255,255,0.06); }
-    .card-title { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
-    .big-num { font-size: 28px; font-weight: 800; color: var(--text); }
-    .big-num.green { color: var(--green); }
-    .big-num.red { color: var(--red); }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-    .mini-box { background: rgba(15, 23, 42, 0.6); padding: 10px; border-radius: 12px; }
-    .mini-label { font-size: 11px; color: var(--muted); }
-    .mini-val { font-size: 15px; font-weight: 700; margin-top: 2px; }
-    .tabs { position: fixed; bottom: 0; left: 0; right: 0; background: #1e293b; display: flex; border-top: 1px solid rgba(255,255,255,0.08); padding: 8px 0; z-index: 100; }
-    .tab-btn { flex: 1; background: none; border: none; color: var(--muted); font-size: 12px; font-weight: 600; padding: 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
-    .tab-btn.active { color: var(--accent); }
+    .badge { background: rgba(56, 189, 248, 0.15); color: var(--accent); padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+
+    .hero { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border: 1px solid #334155; border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .hero-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .hero-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .hero-value { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .hero-sub { font-size: 12px; color: var(--muted); margin-top: 8px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .stat-card { background: var(--card); border-radius: 14px; padding: 12px; border: 1px solid rgba(255,255,255,0.05); }
+    .stat-title { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .stat-num { font-size: 16px; font-weight: 700; }
+
+    .tabs { display: flex; background: var(--card); border-radius: 12px; padding: 4px; margin-bottom: 14px; gap: 4px; }
+    .tab { flex: 1; text-align: center; padding: 9px 4px; font-size: 12px; font-weight: 600; border-radius: 9px; color: var(--muted); cursor: pointer; transition: 0.2s; }
+    .tab.active { background: var(--accent); color: #0f172a; }
+
     .section { display: none; }
     .section.active { display: block; }
-    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; margin-top: 10px; }
-    input, select { width: 100%; background: #0f172a; border: 1px solid var(--card-light); color: var(--text); padding: 11px 12px; border-radius: 10px; font-size: 15px; outline: none; }
+
+    .card { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 12px; border: 1px solid rgba(255,255,255,0.05); }
+    .card-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+
+    .form-group { margin-bottom: 10px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select { width: 100%; background: var(--bg); border: 1px solid var(--card-light); color: var(--text); padding: 10px 12px; border-radius: 10px; font-size: 14px; outline: none; }
     input:focus, select:focus { border-color: var(--accent); }
-    .btn { width: 100%; background: var(--accent); color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 600; margin-top: 12px; cursor: pointer; }
-    .btn.green { background: var(--green); }
-    .btn.amber { background: var(--amber); color: #0f172a; }
-    .row-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; }
+    .btn { width: 100%; background: var(--accent); color: #0f172a; border: none; padding: 11px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 4px; }
+    .btn:active { opacity: 0.85; }
+    .btn-green { background: var(--green); }
+    .btn-purple { background: var(--purple); color: #fff; }
+    .btn-amber { background: var(--amber); }
+
+    .cat-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .pill { background: var(--bg); border: 1px solid var(--card-light); color: var(--text); padding: 6px 10px; border-radius: 18px; font-size: 12px; cursor: pointer; }
+    .pill.selected { background: var(--accent); color: #0f172a; border-color: var(--accent); font-weight: 700; }
+
+    .row-item { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; }
     .row-item:last-child { border-bottom: none; }
-    .toast { position: fixed; top: 14px; left: 14px; right: 14px; background: var(--green); color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 13px; font-weight: 600; display: none; z-index: 200; }
-    .toast.err { background: var(--red); }
-    .pill-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .pill { background: #0f172a; border: 1px solid var(--card-light); color: var(--text); padding: 6px 10px; border-radius: 20px; font-size: 12px; cursor: pointer; }
-    .pill.selected { background: var(--accent); border-color: var(--accent); font-weight: 600; }
+    .row-meta { font-size: 11px; color: var(--muted); }
+
+    .toast { position: fixed; bottom: 16px; left: 14px; right: 14px; background: #1e293b; border: 1px solid var(--accent); color: var(--text); padding: 12px 14px; border-radius: 12px; font-size: 13px; display: none; z-index: 999; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
   </style>
 </head>
 <body>
-  <div id="toast" class="toast"></div>
 
   <div class="header">
-    <h1>Финансы & Логистика</h1>
-    <span class="badge" id="badgeMonth">Загрузка...</span>
+    <h1>📊 Финансы и ЗП</h1>
+    <span class="badge" id="monthBadge">Декабрь 2026</span>
   </div>
 
-  <!-- ВКЛАДКА 1: СВОДКА -->
-  <div id="tab-dashboard" class="section active">
-    <div class="card">
-      <div class="card-title">Столбец P — Остаток (Ожидание ₽ − 161 000 кредиты)</div>
-      <div class="big-num" id="valRemainderP">— ₽</div>
-      <div class="grid-2">
-        <div class="mini-box">
-          <div class="mini-label">Ожидание в рублях (C)</div>
-          <div class="mini-val" id="valExpectRub">— ₽</div>
-        </div>
-        <div class="mini-box">
-          <div class="mini-label">Ожидание в евро (B)</div>
-          <div class="mini-val" id="valExpectEur">— €</div>
-        </div>
+  <div class="hero">
+    <div class="hero-top">
+      <div>
+        <div class="hero-label">Остаток P (после кредитов 161 000 ₽)</div>
+        <div class="hero-value pos" id="remainderP">+94 000 ₽</div>
+      </div>
+      <div style="text-align:right">
+        <div class="hero-label">НДФЛ 2027</div>
+        <div style="font-size:15px;font-weight:700;color:var(--amber)" id="ndflVal">13%</div>
       </div>
     </div>
-
-    <div class="card">
-      <div class="card-title">Расходы текущего месяца (Автокредиты + Траты)</div>
-      <div class="big-num red" id="valTotalExp">— ₽</div>
-      <div class="grid-2">
-        <div class="mini-box">
-          <div class="mini-label">Кредиты (4 автоплатежа)</div>
-          <div class="mini-val">162 600 ₽</div>
-        </div>
-        <div class="mini-box">
-          <div class="mini-label">Личные траты по статьям</div>
-          <div class="mini-val" id="valVarExp">— ₽</div>
-        </div>
-      </div>
-      <div style="margin-top: 10px; font-size: 12px; color: var(--muted);">
-        Автоплатежи: Авто 32 000 • Ипотека 63 000 • Сбер 51 000 • Отп 16 600
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">Ближайшие строки таблицы «выдача»</div>
-      <div id="tablePreview"></div>
+    <div class="hero-sub">
+      <span id="rubExpectLabel">В рублях (C): 346 634 ₽</span>
+      <span id="paidFactLabel">Пришло (D): 215 000 ₽</span>
     </div>
   </div>
 
-  <!-- ВКЛАДКА 2: РАСХОДЫ -->
-  <div id="tab-expenses" class="section">
+  <div class="grid-3">
+    <div class="stat-card">
+      <div class="stat-title">Аванс (Q)</div>
+      <div class="stat-num" style="color:var(--accent)" id="advanceVal">40 000 ₽</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-title">Доп. доход (R)</div>
+      <div class="stat-num" style="color:var(--purple)" id="extraVal">0 ₽</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-title">Акт сверки (G)</div>
+      <div class="stat-num" id="reconcilVal">0 ₽</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="stat-card">
+      <div class="stat-title">Расходы за месяц</div>
+      <div class="stat-num" style="color:var(--amber)" id="totalExpVal">162 600 ₽</div>
+      <div class="row-meta" id="varExpMeta">Кредиты 162 600 + траты 0 ₽</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-title">Чистый остаток на жизнь</div>
+      <div class="stat-num pos" id="freeCashVal">+92 400 ₽</div>
+      <div class="row-meta">С учетом всех расходов</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('expenses')">💸 Расходы</div>
+    <div class="tab" onclick="switchTab('salary')">💰 ЗП и Доп</div>
+    <div class="tab" onclick="switchTab('table')">📋 Таблица</div>
+  </div>
+
+  <!-- ВКЛАДКА 1: РАСХОДЫ -->
+  <div id="tab-expenses" class="section active">
     <div class="card">
-      <div class="card-title">Добавить расход (запишет дату и время)</div>
-      <label>Сумма (₽)</label>
-      <input type="number" id="expAmount" placeholder="Например: 967" inputmode="decimal" />
-
-      <label>Статья расхода</label>
-      <div class="pill-grid" id="catPills"></div>
-
-      <div id="descBlock">
+      <div class="card-title">Быстрый ввод расхода</div>
+      <div class="cat-pills" id="catPills"></div>
+      <div class="form-group">
+        <label>Сумма (₽)</label>
+        <input type="number" id="expAmount" placeholder="Например: 967" inputmode="decimal" />
+      </div>
+      <div class="form-group">
         <label id="descLabel">Описание (необязательно)</label>
-        <input type="text" id="expDesc" placeholder="Комментарий к трате" />
+        <input type="text" id="expDesc" placeholder="Комментарий к покупке" />
       </div>
-
-      <button class="btn green" onclick="submitExpense()">Записать расход</button>
+      <button class="btn btn-green" onclick="submitExpense()">Записать расход</button>
     </div>
 
     <div class="card">
-      <div class="card-title">Сводка по статьям за месяц</div>
+      <div class="card-title">
+        <span>Обязательные кредиты (авто 1-го числа)</span>
+        <span style="color:var(--amber)">162 600 ₽</span>
+      </div>
+      <div class="row-item"><span>🚗 Авто</span><strong>32 000 ₽</strong></div>
+      <div class="row-item"><span>🏠 Ипотека</span><strong>63 000 ₽</strong></div>
+      <div class="row-item"><span>🟢 Сбер</span><strong>51 000 ₽</strong></div>
+      <div class="row-item"><span>🟠 Отп</span><strong>16 600 ₽</strong></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Траты по категориям за месяц</div>
       <div id="catSummaryList"></div>
     </div>
 
     <div class="card">
       <div class="card-title">Последние записи</div>
-      <div id="recentExpList"></div>
+      <div id="recentExpList"><div class="row-meta">Загрузка...</div></div>
     </div>
   </div>
 
-  <!-- ВКЛАДКА 3: ВВОД ДАННЫХ В «ВЫДАЧА» -->
-  <div id="tab-input" class="section">
+  <!-- ВКЛАДКА 2: ВВОД ДАННЫХ В ТАБЛИЦУ ВЫДАЧА -->
+  <div id="tab-salary" class="section">
     <div class="card">
-      <div class="card-title">Целевой месяц в таблице</div>
-      <input type="text" id="inpMonth" placeholder="Например: Январь 2027" />
+      <div class="card-title">Целевой месяц для записи</div>
+      <select id="targetMonthSelect">
+        <option value="Декабрь 2026">Декабрь 2026</option>
+        <option value="Январь 2027">Январь 2027</option>
+        <option value="Февраль 2027">Февраль 2027</option>
+        <option value="Март 2027">Март 2027</option>
+        <option value="Апрель 2027">Апрель 2027</option>
+        <option value="Май 2027">Май 2027</option>
+        <option value="Июнь 2027">Июнь 2027</option>
+      </select>
     </div>
 
     <div class="card">
-      <div class="card-title">10-е число — Пришло на карту (Столбец D)</div>
-      <input type="number" id="inpPaid" placeholder="Сумма на карту в ₽" />
-      <button class="btn" onclick="sendSalaryAction('add_paid', { amount: document.getElementById('inpPaid').value })">Записать выплату</button>
+      <div class="card-title">10-е число: Пришло на карту (столбец D)</div>
+      <div class="form-group">
+        <input type="number" id="paidInput" placeholder="Сумма в ₽ (например: 215000)" />
+      </div>
+      <button class="btn" onclick="sendSalaryAction('add_paid', { amount: document.getElementById('paidInput').value })">Записать в столбец D</button>
     </div>
 
     <div class="card">
-      <div class="card-title">Итоги месяца — Личный МД в € (Столбец I)</div>
-      <input type="number" id="inpMd" placeholder="Например: 32000" />
-      <button class="btn" onclick="sendSalaryAction('add_md', { md: document.getElementById('inpMd').value })">Сохранить МД</button>
+      <div class="card-title">Дополнительный доход (столбец R)</div>
+      <div class="form-group">
+        <input type="number" id="extraInput" placeholder="Сумма доп. дохода в ₽" />
+      </div>
+      <button class="btn btn-purple" onclick="sendSalaryAction('add_extra', { extra_income: document.getElementById('extraInput').value })">Записать в столбец R</button>
     </div>
 
     <div class="card">
-      <div class="card-title">Показатели отдела (Норма: 196 000 € и 720 ТЗ)</div>
-      <div class="grid-2">
+      <div class="card-title">25-е число: Аванс (столбец Q)</div>
+      <div class="form-group">
+        <input type="number" id="advanceInput" value="40000" placeholder="Сумма аванса в ₽" />
+      </div>
+      <button class="btn" onclick="sendSalaryAction('add_advance', { advance: document.getElementById('advanceInput').value })">Записать в столбец Q</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Мой личный МД за месяц (столбец I, €)</div>
+      <div class="form-group">
+        <input type="number" id="mdInput" placeholder="Например: 28500" />
+      </div>
+      <button class="btn btn-amber" onclick="sendSalaryAction('add_md', { md: document.getElementById('mdInput').value })">Записать МД (I)</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">План отдела (столбцы L и M)</div>
+      <div class="grid-2" style="margin-bottom:6px">
         <div>
-          <label>Отдел МД (€)</label>
-          <input type="number" id="inpDeptMd" placeholder="200000" />
+          <label>Отдел МД (€) [L]</label>
+          <input type="number" id="deptMdInput" placeholder="Норма 196000" />
         </div>
         <div>
-          <label>Отдел ТЗ</label>
-          <input type="number" id="inpDeptTz" placeholder="725" />
+          <label>Отдел ЭТЗ [M]</label>
+          <input type="number" id="deptTzInput" placeholder="Норма 720" />
         </div>
       </div>
-      <button class="btn amber" onclick="sendSalaryAction('add_dept', { dept_md: document.getElementById('inpDeptMd').value, dept_tz: document.getElementById('inpDeptTz').value })">Обновить отдел</button>
+      <button class="btn" onclick="sendSalaryAction('add_dept', { dept_md: document.getElementById('deptMdInput').value, dept_tz: document.getElementById('deptTzInput').value })">Обновить отдел (L, M)</button>
     </div>
 
     <div class="card">
-      <div class="card-title">Отпускные (Столбец E)</div>
-      <input type="number" id="inpVac" placeholder="180000" />
-      <button class="btn" onclick="sendSalaryAction('add_vacation', { vacation: document.getElementById('inpVac').value })">Записать отпускные</button>
+      <div class="card-title">Отпускные (столбец E, ₽)</div>
+      <div class="form-group">
+        <input type="number" id="vacInput" placeholder="Например: 180000" />
+      </div>
+      <button class="btn" onclick="sendSalaryAction('add_vacation', { vacation: document.getElementById('vacInput').value })">Записать отпускные (E)</button>
     </div>
   </div>
 
-  <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('dashboard', this)">📊 Сводка</button>
-    <button class="tab-btn" onclick="switchTab('expenses', this)">💸 Расходы</button>
-    <button class="tab-btn" onclick="switchTab('input', this)">✍️ Таблица</button>
+  <!-- ВКЛАДКА 3: СВОДКА ИЗ ТАБЛИЦЫ ВЫДАЧА -->
+  <div id="tab-table" class="section">
+    <div class="card">
+      <div class="card-title">Прогноз и Остаток P по месяцам</div>
+      <div id="tablePreviewList"></div>
+    </div>
   </div>
+
+  <div class="toast" id="toast"></div>
 
   <script>
     const N8N_WEBHOOK_URL = "https://unikon777.app.n8n.cloud/webhook/salary-miniapp";
-    const CATEGORIES = [
-      "Кафе",
-      "Такси/карш",
-      "Авто",
-      "Фастфуд",
-      "Продукты",
-      "Алко",
-      "Таба",
-      "Подписки/связь",
-      "Прочее"
-    ];
-    let selectedCategory = "Продукты";
+    const CATEGORIES = ['Кафе', 'Такси/карш', 'Авто', 'Фастфуд', 'Продукты', 'Алко', 'Таба', 'Подписки/связь', 'Прочее'];
+    let selectedCategory = 'Продукты';
 
-    if (window.Telegram && window.Telegram.WebApp) {
-      window.Telegram.WebApp.ready();
-      window.Telegram.WebApp.expand();
-    }
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.expand(); tg.ready(); }
 
-    function renderCategoryPills() {
-      const box = document.getElementById('catPills');
-      box.innerHTML = CATEGORIES.map(c =>
-        `<div class="pill ${c === selectedCategory ? 'selected' : ''}" onclick="selectCat('${c}')">${c}</div>`
-      ).join('');
-      const lbl = document.getElementById('descLabel');
-      const inp = document.getElementById('expDesc');
-      if (selectedCategory === 'Прочее') {
-        lbl.innerHTML = 'Описание (<span style="color:#ef4444;">ОБЯЗАТЕЛЬНО для Прочее!</span>)';
-        inp.placeholder = 'Укажите, на что потрачено (обязательно)';
-      } else {
-        lbl.textContent = 'Описание (необязательно)';
-        inp.placeholder = 'Комментарий к трате';
-      }
-    }
-
-    function selectCat(cat) {
-      selectedCategory = cat;
-      renderCategoryPills();
-    }
-
-    function showToast(text, isErr = false) {
+    function showToast(msg, isErr = false) {
       const t = document.getElementById('toast');
-      t.textContent = text;
-      t.className = isErr ? 'toast err' : 'toast';
+      t.textContent = msg;
+      t.style.borderColor = isErr ? '#ef4444' : '#22c55e';
       t.style.display = 'block';
       setTimeout(() => { t.style.display = 'none'; }, 3500);
     }
 
-    function switchTab(name, el) {
-      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    function switchTab(name) {
+      document.querySelectorAll('.tab').forEach((el, i) => {
+        el.classList.toggle('active', ['expenses', 'salary', 'table'][i] === name);
+      });
+      document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
       document.getElementById('tab-' + name).classList.add('active');
-      el.classList.add('active');
     }
 
-    function fmt(num) {
-      return Math.round(Number(num) || 0).toLocaleString('ru-RU');
+    function renderPills() {
+      const wrap = document.getElementById('catPills');
+      wrap.innerHTML = '';
+      CATEGORIES.forEach(cat => {
+        const btn = document.createElement('div');
+        btn.className = 'pill' + (cat === selectedCategory ? ' selected' : '');
+        btn.textContent = cat;
+        btn.onclick = () => {
+          selectedCategory = cat;
+          document.getElementById('descLabel').textContent = cat === 'Прочее'
+            ? 'Описание (ОБЯЗАТЕЛЬНО для «Прочее»!)'
+            : 'Описание (необязательно)';
+          document.getElementById('descLabel').style.color = cat === 'Прочее' ? '#f59e0b' : '#94a3b8';
+          renderPills();
+        };
+        wrap.appendChild(btn);
+      });
     }
 
-    async function callApi(body = {}) {
+    async function callN8n(bodyObj) {
       try {
         const res = await fetch(N8N_WEBHOOK_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body)
+          body: JSON.stringify({ ...bodyObj, chat_id: tg?.initDataUnsafe?.user?.id || null })
         });
         const data = await res.json();
         if (data.error) {
           showToast(data.error, true);
-        } else if (data.reply) {
-          showToast(data.reply, false);
+          return null;
         }
-        renderData(data);
+        if (data.reply) showToast(data.reply);
+        updateUI(data);
+        return data;
       } catch (e) {
-        showToast('Ошибка связи с n8n: ' + e.message, true);
+        showToast('Нет связи с n8n. Проверьте статус Active.', true);
+        return null;
       }
     }
 
@@ -263,82 +318,94 @@
         return;
       }
       if (selectedCategory === 'Прочее' && !description) {
-        showToast('Для категории «Прочее» обязательно заполните описание!', true);
+        showToast('⚠️ Для «Прочее» обязательно заполните описание!', true);
+        document.getElementById('expDesc').focus();
         return;
       }
-      callApi({
-        action: 'add_expense',
-        amount,
-        category: selectedCategory,
-        description
+      callN8n({ action: 'add_expense', category: selectedCategory, amount, description }).then(ok => {
+        if (ok) {
+          document.getElementById('expAmount').value = '';
+          document.getElementById('expDesc').value = '';
+        }
       });
-      document.getElementById('expAmount').value = '';
-      document.getElementById('expDesc').value = '';
     }
 
     function sendSalaryAction(action, extra) {
-      const target_month = document.getElementById('inpMonth').value.trim();
-      callApi({ action, target_month, ...extra });
+      const target_month = document.getElementById('targetMonthSelect').value;
+      callN8n({ action, target_month, ...extra });
     }
 
-    function renderData(data) {
+    function fmt(n) {
+      return Math.round(n || 0).toLocaleString('ru-RU') + ' ₽';
+    }
+
+    function updateUI(data) {
       if (!data || !data.summary) return;
       const s = data.summary;
-      document.getElementById('badgeMonth').textContent = s.targetMonth || '2026–2027';
-      const remEl = document.getElementById('valRemainderP');
-      remEl.textContent = fmt(s.remainderP) + ' ₽';
-      remEl.className = s.remainderP >= 0 ? 'big-num green' : 'big-num red';
+      document.getElementById('monthBadge').textContent = s.targetMonth;
 
-      document.getElementById('valExpectRub').textContent = fmt(s.expectRub) + ' ₽';
-      document.getElementById('valExpectEur').textContent = fmt(s.expectEur) + ' €';
-      document.getElementById('valTotalExp').textContent = fmt(s.totalMonthExpenses) + ' ₽';
-      document.getElementById('valVarExp').textContent = fmt(s.variableExpensesTotal) + ' ₽';
+      const remEl = document.getElementById('remainderP');
+      remEl.textContent = (s.remainderP >= 0 ? '+' : '') + fmt(s.remainderP);
+      remEl.className = 'hero-value ' + (s.remainderP >= 0 ? 'pos' : 'neg');
 
-      if (!document.getElementById('inpMonth').value && s.targetMonth) {
-        document.getElementById('inpMonth').value = s.targetMonth;
-      }
+      document.getElementById('ndflVal').textContent = s.ndflPct + '%';
+      document.getElementById('rubExpectLabel').textContent = 'В рублях (C): ' + fmt(s.expectRub);
+      document.getElementById('paidFactLabel').textContent = 'Пришло (D): ' + fmt(s.paidFact);
 
-      if (data.tableRows) {
-        document.getElementById('tablePreview').innerHTML = data.tableRows.slice(-5).map(r => `
-          <div class="row-item">
-            <div>
-              <strong>${r.month}</strong><br/>
-              <span style="color:var(--muted);font-size:11px;">Ожид: ${fmt(r.expect_rub)} ₽ | Факт: ${fmt(r.paid)} ₽</span>
-            </div>
-            <div style="font-weight:700; color:${r.remainder_p >= 0 ? 'var(--green)' : 'var(--red)'}">
-              P: ${fmt(r.remainder_p)} ₽
-            </div>
-          </div>
-        `).join('');
-      }
+      document.getElementById('advanceVal').textContent = fmt(s.advanceVal);
+      document.getElementById('extraVal').textContent = fmt(s.extraVal);
 
+      const recEl = document.getElementById('reconcilVal');
+      recEl.textContent = (s.reconciliationSum >= 0 ? '+' : '') + fmt(s.reconciliationSum);
+      recEl.className = 'stat-num ' + (Math.abs(s.reconciliationSum) < 50000 ? 'pos' : 'neg');
+
+      document.getElementById('totalExpVal').textContent = fmt(s.totalMonthExpenses);
+      document.getElementById('varExpMeta').textContent = `Кредиты ${fmt(s.creditsDetailedTotal)} + траты ${fmt(s.variableExpensesTotal)}`;
+
+      const freeEl = document.getElementById('freeCashVal');
+      freeEl.textContent = (s.freeCashAfterAll >= 0 ? '+' : '') + fmt(s.freeCashAfterAll);
+      freeEl.className = 'stat-num ' + (s.freeCashAfterAll >= 0 ? 'pos' : 'neg');
+
+      const catList = document.getElementById('catSummaryList');
+      catList.innerHTML = '';
       if (data.expensesByCategory) {
-        const entries = Object.entries(data.expensesByCategory);
-        document.getElementById('catSummaryList').innerHTML = entries.map(([k, v]) => `
-          <div class="row-item">
-            <span>${k}</span>
-            <strong>${fmt(v)} ₽</strong>
-          </div>
-        `).join('');
+        Object.entries(data.expensesByCategory).forEach(([cat, sum]) => {
+          if (sum > 0) {
+            catList.innerHTML += `<div class="row-item"><span>${cat}</span><strong>${fmt(sum)}</strong></div>`;
+          }
+        });
       }
 
-      if (data.recentExpenses) {
-        document.getElementById('recentExpList').innerHTML = data.recentExpenses.length === 0
-          ? '<div style="color:var(--muted);font-size:12px;">Трат по статьям пока нет</div>'
-          : data.recentExpenses.map(e => `
-            <div class="row-item">
-              <div>
-                <strong>${e['Статья']}</strong> ${e['Описание'] ? '(' + e['Описание'] + ')' : ''}<br/>
-                <span style="color:var(--muted);font-size:11px;">${e['Дата и время']}</span>
-              </div>
-              <strong>${fmt(e['Сумма'])} ₽</strong>
-            </div>
-          `).join('');
+      const recList = document.getElementById('recentExpList');
+      recList.innerHTML = '';
+      if (data.recentExpenses && data.recentExpenses.length) {
+        data.recentExpenses.forEach(item => {
+          recList.innerHTML += `<div class="row-item">
+            <div><div>${item['Статья']}${item['Описание'] ? ' · ' + item['Описание'] : ''}</div><div class="row-meta">${item['Дата и время']}</div></div>
+            <strong>${fmt(item['Сумма'])}</strong>
+          </div>`;
+        });
+      } else {
+        recList.innerHTML = '<div class="row-meta">Пока нет трат за этот месяц</div>';
+      }
+
+      const tblList = document.getElementById('tablePreviewList');
+      tblList.innerHTML = '';
+      if (data.tableRows) {
+        data.tableRows.forEach(r => {
+          const pClass = r.remainder_p >= 0 ? 'pos' : 'neg';
+          const baseVal = r.paid > 0 ? `Факт D: ${fmt(r.paid)}` : `План C: ${fmt(r.expect_rub)}`;
+          const extraStr = r.extra_income > 0 ? ` + Доп R: ${fmt(r.extra_income)}` : '';
+          tblList.innerHTML += `<div class="row-item">
+            <div><div><strong>${r.month}</strong></div><div class="row-meta">${baseVal} + Аванс Q: ${fmt(r.advance)}${extraStr}</div></div>
+            <div style="text-align:right"><div class="row-meta">Остаток P</div><strong class="${pClass}">${(r.remainder_p >= 0 ? '+' : '') + fmt(r.remainder_p)}</strong></div>
+          </div>`;
+        });
       }
     }
 
-    renderCategoryPills();
-    callApi({ action: 'get_dashboard' });
+    renderPills();
+    callN8n({ action: 'get_dashboard' });
   </script>
 </body>
 </html>
