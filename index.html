@@ -52,11 +52,19 @@
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
     input, select { width: 100%; background: var(--bg); border: 1px solid var(--card-light); color: var(--text); padding: 10px 12px; border-radius: 10px; font-size: 14px; outline: none; }
     input:focus, select:focus { border-color: var(--accent); }
-    .btn { width: 100%; background: var(--accent); color: #0f172a; border: none; padding: 11px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 4px; }
+    .btn { width: 100%; background: var(--accent); color: #0f172a; border: none; padding: 11px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 4px; transition: opacity 0.15s; }
     .btn:active { opacity: 0.85; }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+    .btn:disabled:active { opacity: 0.45; }
     .btn-green { background: var(--green); }
     .btn-purple { background: var(--purple); color: #fff; }
     .btn-amber { background: var(--amber); }
+
+    .loading-bar { position: fixed; top: 0; left: 0; right: 0; display: none; align-items: center; justify-content: center; gap: 8px; padding: 8px; background: rgba(56, 189, 248, 0.18); border-bottom: 1px solid rgba(56, 189, 248, 0.35); color: var(--accent); font-size: 12px; font-weight: 600; z-index: 1000; backdrop-filter: blur(6px); }
+    .loading-bar.show { display: flex; }
+    body.is-loading { padding-top: 48px; }
+    .spinner { width: 12px; height: 12px; border: 2px solid rgba(56, 189, 248, 0.3); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; flex: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     .cat-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .pill { background: var(--bg); border: 1px solid var(--card-light); color: var(--text); padding: 6px 10px; border-radius: 18px; font-size: 12px; cursor: pointer; }
@@ -70,6 +78,10 @@
   </style>
 </head>
 <body>
+
+  <div class="loading-bar" id="loadingBar" role="status" aria-live="polite">
+    <span class="spinner"></span><span id="loadingText">Загрузка…</span>
+  </div>
 
   <div class="header">
     <h1>📊 Финансы и ЗП</h1>
@@ -248,8 +260,10 @@
 
   <script>
     const N8N_WEBHOOK_URL = "https://unikon777.app.n8n.cloud/webhook/salary-miniapp";
+    const REQUEST_TIMEOUT_MS = 20000;
     const CATEGORIES = ['Кафе', 'Такси/карш', 'Авто', 'Фастфуд', 'Продукты', 'Алко', 'Таба', 'Подписки/связь', 'Прочее'];
     let selectedCategory = 'Продукты';
+    let busy = false;
 
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.expand(); tg.ready(); }
@@ -260,6 +274,19 @@
       t.style.borderColor = isErr ? '#ef4444' : '#22c55e';
       t.style.display = 'block';
       setTimeout(() => { t.style.display = 'none'; }, 3500);
+    }
+
+    function setLoadingBar(on, text) {
+      document.getElementById('loadingText').textContent = text || 'Загрузка…';
+      document.getElementById('loadingBar').classList.toggle('show', on);
+      document.body.classList.toggle('is-loading', on);
+    }
+
+    // Блокируем все кнопки на время запроса, чтобы не было двойных отправок
+    function setBusy(on, text) {
+      busy = on;
+      document.querySelectorAll('.btn').forEach(b => { b.disabled = on; });
+      setLoadingBar(on, text);
     }
 
     function switchTab(name) {
@@ -289,13 +316,22 @@
       });
     }
 
-    async function callN8n(bodyObj) {
+    async function callN8n(bodyObj, loadingText) {
+      if (busy) return null;                 // уже идёт запрос — не шлём второй
+      setBusy(true, loadingText);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
       try {
         const res = await fetch(N8N_WEBHOOK_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...bodyObj, chat_id: tg?.initDataUnsafe?.user?.id || null })
+          body: JSON.stringify({ ...bodyObj, chat_id: tg?.initDataUnsafe?.user?.id || null }),
+          signal: controller.signal
         });
+        if (!res.ok) {
+          showToast('Ошибка сервера: HTTP ' + res.status, true);
+          return null;
+        }
         const data = await res.json();
         if (data.error) {
           showToast(data.error, true);
@@ -305,12 +341,18 @@
         updateUI(data);
         return data;
       } catch (e) {
-        showToast('Нет связи с n8n. Проверьте статус Active.', true);
+        showToast(e.name === 'AbortError'
+          ? `Сервер не ответил за ${REQUEST_TIMEOUT_MS / 1000} с. Попробуйте ещё раз.`
+          : 'Нет связи с n8n. Проверьте статус Active.', true);
         return null;
+      } finally {
+        clearTimeout(timer);
+        setBusy(false);
       }
     }
 
     function submitExpense() {
+      if (busy) return;
       const amount = parseFloat(document.getElementById('expAmount').value);
       const description = document.getElementById('expDesc').value.trim();
       if (!amount || amount <= 0) {
@@ -322,7 +364,7 @@
         document.getElementById('expDesc').focus();
         return;
       }
-      callN8n({ action: 'add_expense', category: selectedCategory, amount, description }).then(ok => {
+      callN8n({ action: 'add_expense', category: selectedCategory, amount, description }, 'Записываю расход…').then(ok => {
         if (ok) {
           document.getElementById('expAmount').value = '';
           document.getElementById('expDesc').value = '';
@@ -331,8 +373,9 @@
     }
 
     function sendSalaryAction(action, extra) {
+      if (busy) return;
       const target_month = document.getElementById('targetMonthSelect').value;
-      callN8n({ action, target_month, ...extra });
+      callN8n({ action, target_month, ...extra }, 'Сохраняю…');
     }
 
     function fmt(n) {
@@ -367,45 +410,33 @@
       freeEl.className = 'stat-num ' + (s.freeCashAfterAll >= 0 ? 'pos' : 'neg');
 
       const catList = document.getElementById('catSummaryList');
-      catList.innerHTML = '';
-      if (data.expensesByCategory) {
-        Object.entries(data.expensesByCategory).forEach(([cat, sum]) => {
-          if (sum > 0) {
-            catList.innerHTML += `<div class="row-item"><span>${cat}</span><strong>${fmt(sum)}</strong></div>`;
-          }
-        });
-      }
+      catList.innerHTML = Object.entries(data.expensesByCategory || {})
+        .filter(([, sum]) => sum > 0)
+        .map(([cat, sum]) => `<div class="row-item"><span>${cat}</span><strong>${fmt(sum)}</strong></div>`)
+        .join('');
 
       const recList = document.getElementById('recentExpList');
-      recList.innerHTML = '';
-      if (data.recentExpenses && data.recentExpenses.length) {
-        data.recentExpenses.forEach(item => {
-          recList.innerHTML += `<div class="row-item">
+      recList.innerHTML = (data.recentExpenses && data.recentExpenses.length)
+        ? data.recentExpenses.map(item => `<div class="row-item">
             <div><div>${item['Статья']}${item['Описание'] ? ' · ' + item['Описание'] : ''}</div><div class="row-meta">${item['Дата и время']}</div></div>
             <strong>${fmt(item['Сумма'])}</strong>
-          </div>`;
-        });
-      } else {
-        recList.innerHTML = '<div class="row-meta">Пока нет трат за этот месяц</div>';
-      }
+          </div>`).join('')
+        : '<div class="row-meta">Пока нет трат за этот месяц</div>';
 
       const tblList = document.getElementById('tablePreviewList');
-      tblList.innerHTML = '';
-      if (data.tableRows) {
-        data.tableRows.forEach(r => {
-          const pClass = r.remainder_p >= 0 ? 'pos' : 'neg';
-          const baseVal = r.paid > 0 ? `Факт D: ${fmt(r.paid)}` : `План C: ${fmt(r.expect_rub)}`;
-          const extraStr = r.extra_income > 0 ? ` + Доп R: ${fmt(r.extra_income)}` : '';
-          tblList.innerHTML += `<div class="row-item">
+      tblList.innerHTML = (data.tableRows || []).map(r => {
+        const pClass = r.remainder_p >= 0 ? 'pos' : 'neg';
+        const baseVal = r.paid > 0 ? `Факт D: ${fmt(r.paid)}` : `План C: ${fmt(r.expect_rub)}`;
+        const extraStr = r.extra_income > 0 ? ` + Доп R: ${fmt(r.extra_income)}` : '';
+        return `<div class="row-item">
             <div><div><strong>${r.month}</strong></div><div class="row-meta">${baseVal} + Аванс Q: ${fmt(r.advance)}${extraStr}</div></div>
             <div style="text-align:right"><div class="row-meta">Остаток P</div><strong class="${pClass}">${(r.remainder_p >= 0 ? '+' : '') + fmt(r.remainder_p)}</strong></div>
           </div>`;
-        });
-      }
+      }).join('');
     }
 
     renderPills();
-    callN8n({ action: 'get_dashboard' });
+    callN8n({ action: 'get_dashboard' }, 'Загружаю данные…');
   </script>
 </body>
 </html>
