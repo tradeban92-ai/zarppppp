@@ -398,6 +398,16 @@
       document.getElementById('advanceVal').textContent = fmt(s.advanceVal);
       document.getElementById('extraVal').textContent = fmt(s.extraVal);
 
+      // Предзаполняем поля ввода тем, что уже внесено по выбранному месяцу
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = (v || v === 0) ? v : ''; };
+      setVal('paidInput', s.paidFact || '');
+      setVal('extraInput', s.extraVal || '');
+      setVal('advanceInput', (s.advanceVal !== undefined ? s.advanceVal : ''));
+      setVal('mdInput', s.mdVal || '');
+      setVal('deptMdInput', s.deptMd || '');
+      setVal('deptTzInput', s.deptTz || '');
+      setVal('vacInput', s.vacationVal || '');
+
       const recEl = document.getElementById('reconcilVal');
       recEl.textContent = (s.reconciliationSum >= 0 ? '+' : '') + fmt(s.reconciliationSum);
       recEl.className = 'stat-num ' + (Math.abs(s.reconciliationSum) < 50000 ? 'pos' : 'neg');
@@ -436,7 +446,11 @@
     }
 
     renderPills();
-    callN8n({ action: 'get_dashboard' }, 'Загружаю данные…');
+    // при смене целевого месяца — перезагружаем дашборд за этот месяц (поля покажут внесённое)
+    document.getElementById('targetMonthSelect').addEventListener('change', () => {
+      callN8n({ action: 'get_dashboard', target_month: document.getElementById('targetMonthSelect').value }, 'Загружаю данные…');
+    });
+    callN8n({ action: 'get_dashboard', target_month: document.getElementById('targetMonthSelect').value }, 'Загружаю данные…');
   </script>
 </body>
 </html>
