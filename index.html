@@ -405,7 +405,8 @@
       const setVal = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = (v || v === 0) ? v : ''; };
       setVal('paidInput', s.paidFact || '');
       setVal('extraInput', s.extraVal || '');
-      setVal('advanceInput', (s.advanceVal !== undefined ? s.advanceVal : ''));
+      // аванс всегда один и тот же (40 000) — не заставляем вписывать вручную
+      setVal('advanceInput', (s.advanceVal || 40000));
       setVal('mdInput', s.mdVal || '');
       setVal('deptMdInput', s.deptMd || '');
       setVal('deptTzInput', s.deptTz || '');
